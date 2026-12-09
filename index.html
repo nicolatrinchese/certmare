@@ -298,13 +298,13 @@ document.addEventListener("click",async e=>{
  else if(a==="rmFile"){grabAny();const f=target().files.splice(i,1)[0];edit.removed=(edit.removed||[]).concat(f.id);if(edit.type==="sea")showSeaForm();else $("#files").innerHTML=filesHtml(edit.c)}
  else if(a==="saveCert"){grab();const c=edit.c;if(!c.nome.trim()){toast("Serve un nome");return}
    (edit.removed||[]).forEach(fDel);{let k=0;const sc=c.files.filter(f=>/^Scansione/.test(f.name));sc.forEach(f=>{k++;f.name=c.nome.trim().replace(/[\\/:*?"<>|]/g,"_")+(sc.length>1?" "+k:"")+".pdf"})}if(edit.isNew)D.certs.push(c);else D.certs[D.certs.findIndex(x=>x.id===c.id)]=c;await save();closeSheet();render()}
- else if(a==="delCert"){if(!confirm("Eliminare questo certificato e i suoi file?"))return;const c=edit.c;
+ else if(a==="delCert"){if(!confirm("Eliminare questo certificato e i suoi file?"))return;if(!confirm("SEI SICURO? Elimino \""+(edit.c.nome||"certificato")+"\" e i suoi file. Non si può annullare."))return;const c=edit.c;
    for(const f of D.certs.find(x=>x.id===c.id).files)await fDel(f.id);D.certs=D.certs.filter(x=>x.id!==c.id);await save();closeSheet();render()}
  else if(a==="saveSea"){const p=edit.p;p.nave=$("#f_nave").value.trim();p.pos=$("#f_pos").value.trim();p.on=$("#f_on").value;p.off=$("#f_off").value;p.stato=$("#f_st").value;
    if(!p.nave||!p.on){toast("Servono nave e sign on");return}
    if(p.off&&p.off<p.on){toast("Sign off prima del sign on");return}
    (edit.removed||[]).forEach(fDel);if(edit.isNew)D.sea.push(p);else D.sea[D.sea.findIndex(x=>x.id===p.id)]=p;await save();closeSheet();render()}
- else if(a==="delSea"){if(!confirm("Eliminare questo imbarco?"))return;for(const f of (D.sea.find(x=>x.id===edit.p.id).files||[]))await fDel(f.id);D.sea=D.sea.filter(x=>x.id!==edit.p.id);await save();closeSheet();render()}
+ else if(a==="delSea"){if(!confirm("Eliminare questo imbarco?"))return;if(!confirm("SEI SICURO? Elimino l'imbarco \""+(edit.p.nave||"")+"\" e i suoi file. Non si può annullare."))return;for(const f of (D.sea.find(x=>x.id===edit.p.id).files||[]))await fDel(f.id);D.sea=D.sea.filter(x=>x.id!==edit.p.id);await save();closeSheet();render()}
  else if(a==="selCerts"){const all=D.certs.every(c=>sel.certs.has(c.id));sel.certs=new Set(all?[]:D.certs.map(c=>c.id));render()}
  else if(a==="selSea"){const l=D.sea.filter(p=>p.on),all=l.every(p=>sel.sea.has(p.id));sel.sea=new Set(all?[]:l.map(p=>p.id));render()}
  else if(a==="copy"){try{await navigator.clipboard.writeText($("#body").value);toast("Messaggio copiato")}catch(x){$("#body").select();toast("Seleziona e copia")}}

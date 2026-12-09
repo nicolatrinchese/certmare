@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CertMare</title>
+<meta name="claude:search" content="CertMare è un'app per marittimi: raccoglie certificati STCW, visti e documenti con scadenze, i periodi di imbarco con totale giorni di navigazione, e permette di allegare scansioni e inviarle per mail. Si usa da iPhone come web app installabile; tema blu navy con accenti ambra.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1b2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CertMare">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#0b1b2e;--card:#14283f;--card2:#1b3350;--tx:#eaf1f8;--mu:#93a8bf;--ac:#f0b429;--ok:#3ecf8e;--wa:#f0b429;--er:#ff6b6b;--ln:#25415f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{padding:18px 16px 8px;display:flex;align-items:baseline;gap:10px}
+header h1{margin:0;font-size:26px;letter-spacing:-.5px}
+header span{color:var(--mu);font-size:14px}
+main{padding:0 14px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin:10px 0}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.mu{color:var(--mu);font-size:13px}
+.h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:20px 4px 6px}
+.item{display:flex;gap:12px;align-items:center;padding:13px 14px;background:var(--card);border:1px solid var(--ln);border-radius:12px;margin:8px 0;cursor:pointer}
+.item:active{background:var(--card2)}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;border:1px solid transparent}
+.c-ok{color:var(--ok);background:rgba(62,207,142,.12)}
+.c-wa{color:var(--wa);background:rgba(240,180,41,.14)}
+.c-er{color:var(--er);background:rgba(255,107,107,.14)}
+.c-nn{color:var(--mu);background:rgba(147,168,191,.12)}
+.c-pl{color:#7fb7ff;background:rgba(127,183,255,.13)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:11px;text-align:center}
+.stat b{display:block;font-size:24px}
+.bar{height:8px;border-radius:5px;background:var(--card2);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ac)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(11,27,46,.96);backdrop-filter:blur(14px);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;color:var(--mu);font:inherit;font-size:11px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--ac)}
+.btn{background:var(--ac);color:#1a1200;border:0;border-radius:12px;padding:13px 16px;font:inherit;font-weight:700;width:100%}
+.btn.sec{background:var(--card2);color:var(--tx);font-weight:600}
+.btn.dg{background:rgba(255,107,107,.15);color:var(--er)}
+.btn.sm{width:auto;padding:8px 13px;font-size:14px}
+.btns{display:grid;gap:8px;margin:10px 0}
+input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:11px;font:inherit}
+label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
+textarea{min-height:150px;resize:vertical}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--ac);color:#1a1200;border:0;font-size:30px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.sheet{position:fixed;inset:0;background:rgba(3,10,18,.7);display:none;z-index:20}
+.sheet.on{display:block}
+.sheet>div{position:absolute;left:0;right:0;bottom:0;max-height:92%;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.chk{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--ln)}
+.chk input{width:22px;height:22px;flex:none;accent-color:var(--ac)}
+.file{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:10px;margin:6px 0;font-size:14px}
+.file a{color:var(--ac);text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{background:none;border:0;color:var(--er);font-size:20px;padding:0 6px}
+.banner{background:rgba(240,180,41,.12);border:1px solid rgba(240,180,41,.35);border-radius:12px;padding:11px 13px;margin:10px 0;font-size:14px}
+.banner.er{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.4)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:#eaf1f8;color:#0b1b2e;padding:10px 16px;border-radius:99px;font-weight:600;z-index:40;display:none;max-width:90%}
+.hide{display:none!important}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.seg button{background:var(--bg);border:1px solid var(--ln);color:var(--mu);border-radius:10px;padding:9px 4px;font:inherit;font-size:14px}
+.seg button.on{border-color:var(--ac);color:var(--ac);font-weight:700}
+.thumbs{display:flex;gap:10px;overflow-x:auto;padding:4px 0 8px}
+.thumbs div{position:relative;flex:none}
+.thumbs img{height:150px;border-radius:8px;border:1px solid var(--ln);background:#fff;display:block}
+.thumbs b{position:absolute;left:6px;top:6px;background:var(--ac);color:#1a1200;border-radius:99px;padding:1px 8px;font-size:12px}
+.thumbs button{position:absolute;right:4px;top:4px;background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:99px;width:26px;height:26px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>⚓ CertMare</h1><span id="sub"></span></header>
+<main id="app"></main>
+<button class="fab" id="fab" aria-label="Aggiungi">+</button>
+<nav id="nav">
+ <button data-t="cert"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Scadenze</button>
+ <button data-t="sea"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7h8M5 15c0 3 3 6 7 6s7-3 7-6M3 15h4M17 15h4"/></svg>Imbarchi</button>
+ <button data-t="send"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Invia</button>
+ <button data-t="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Dati</button>
+</nav>
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="pick" class="hide" multiple accept="application/pdf,image/*">
+<input type="file" id="cam" class="hide" accept="image/*" capture="environment">
+<input type="file" id="imp" class="hide" accept="application/json,.json">
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const U=s=>{const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)};
+const DAY=864e5;
+const fmt=s=>s?new Date(U(s)).toLocaleDateString("it-IT",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}):"—";
+const uid=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const WARN=180;
+
+/* ---------- storage: IndexedDB con fallback in memoria ---------- */
+let db=null,mem={kv:{},files:{}};
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open("certmare",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStore("files")};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}})}
+const tx=(st,m)=>db.transaction(st,m).objectStore(st);
+const idb=(st,m,fn)=>new Promise(res=>{if(!db){res(fn===undefined?undefined:undefined);return}try{const rq=fn(tx(st,m));rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res()}catch(e){res()}});
+async function kvGet(k){return db?await idb("kv","readonly",s=>s.get(k)):mem.kv[k]}
+async function kvSet(k,v){mem.kv[k]=v;if(db)await idb("kv","readwrite",s=>s.put(v,k))}
+async function fPut(id,blob){mem.files[id]=blob;if(db)await idb("files","readwrite",s=>s.put(blob,id))}
+async function fGet(id){return db?(await idb("files","readonly",s=>s.get(id)))||mem.files[id]:mem.files[id]}
+async function fDel(id){delete mem.files[id];if(db)await idb("files","readwrite",s=>s.delete(id))}
+
+let D={version:1,certs:[],sea:[]},LB=0;
+const save=()=>kvSet("data",D);
+
+/* ---------- logica ---------- */
+function status(c){
+ if(!c.scad)return{k:"nn",t:"Senza scadenza",d:null};
+ const d=Math.round((U(c.scad)-U(todayStr()))/DAY);
+ if(d<0)return{k:"er",t:"Scaduto da "+(-d)+" gg",d};
+ if(d<=WARN)return{k:"wa",t:"Scade tra "+d+" gg",d};
+ return{k:"ok",t:d>=730?"Valido · "+(d/365).toFixed(1).replace(".",",")+" anni":"Valido · "+d+" gg",d};
+}
+function seaInfo(p){
+ const t=todayStr();
+ if(!p.on)return{k:"nn",days:0,t:"Date mancanti"};
+ if(p.on>t)return{k:"pl",days:0,t:"Pianificato"};
+ const end=(!p.off||p.off>t)?t:p.off;
+ const days=Math.round((U(end)-U(p.on))/DAY)+1;
+ return{k:(!p.off||p.off>=t)?"wa":"ok",days,t:(!p.off||p.off>=t)?"A bordo":days+" gg"};
+}
+function seaTotals(list=D.sea){
+ let tot=0,byPos={},byShip={};
+ list.forEach(p=>{const i=seaInfo(p);tot+=i.days;const pos=p.pos||"—",n=(p.nave||"—").trim().toLowerCase();byPos[pos]=(byPos[pos]||0)+i.days;byShip[n]=(byShip[n]||{nm:(p.nave||"—").trim(),d:0});byShip[n].d+=i.days});
+ return{tot,byPos,byShip:Object.values(byShip).sort((a,b)=>b.d-a.d)};
+}
+const ymd=d=>{const y=Math.floor(d/365),m=Math.floor((d%365)/30);return y+" anni, "+m+" mesi"};
+
+/* ---------- UI ---------- */
+let tab="cert",sel={certs:new Set(),sea:new Set()},edit=null;
+const toast=(m)=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)};
+function render(){
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+ $("#fab").classList.toggle("hide",!(tab==="cert"||tab==="sea"));
+ const sc=D.certs.filter(c=>{const s=status(c);return s.k==="er"||s.k==="wa"}).length;
+ $("#sub").textContent=sc?sc+" da controllare":"";
+ try{navigator.setAppBadge&&(sc?navigator.setAppBadge(sc):navigator.clearAppBadge())}catch(e){}
+ $("#app").innerHTML=({cert:vCert,sea:vSea,send:vSend,set:vSet})[tab]();
+ window.scrollTo(0,0);
+}
+function vCert(){
+ const items=[...D.certs].sort((a,b)=>(a.scad||"9999")<(b.scad||"9999")?-1:1);
+ const er=items.filter(c=>status(c).k==="er"),wa=items.filter(c=>status(c).k==="wa");
+ let h=backupBanner();
+ if(er.length)h+=`<div class="banner er"><b>${er.length} scaduto/i:</b> ${er.map(c=>esc(c.nome)).join(", ")}</div>`;
+ if(wa.length)h+=`<div class="banner"><b>In scadenza entro ${WARN} giorni:</b> ${wa.map(c=>esc(c.nome)).join(", ")}</div>`;
+ const dated=items.filter(c=>c.scad),undated=items.filter(c=>!c.scad);
+ h+=`<div class="h2">Con scadenza (${dated.length})</div>`+dated.map(certRow).join("");
+ h+=`<div class="h2">Senza scadenza / aggiuntivi (${undated.length})</div>`+undated.map(certRow).join("");
+ return h||`<p class="mu">Nessun certificato. Tocca + per aggiungerne uno.</p>`;
+}
+function backupBanner(){
+ if(!D.certs.length&&!D.sea.length)return"";
+ const d=LB?Math.floor((Date.now()-LB)/864e5):null;
+ if(d!==null&&d<30)return"";
+ return`<div class="banner"><b>Backup:</b> ${d===null?"non ne hai ancora fatto uno.":"l'ultimo risale a "+d+" giorni fa."} Vai su <b>Dati</b> e salvalo su iCloud Drive.</div>`;
+}
+function certRow(c){const s=status(c);return`<div class="item" data-act="editCert" data-id="${c.id}"><div class="grow"><div class="nm">${esc(c.nome)}</div><div class="mu">${esc(c.cat)}${c.scad?" · "+fmt(c.scad):""}${c.files.length?" · 📎 "+c.files.length:""}</div></div><span class="chip c-${s.k}">${esc(s.t)}</span></div>`}
+function vSea(){
+ const T=seaTotals(),list=[...D.sea].sort((a,b)=>(b.on||"")<(a.on||"")?-1:1);
+ const max=Math.max(1,...Object.values(T.byPos));
+ let h=`<div class="stats"><div class="stat"><b>${T.tot}</b><span class="mu">giorni a bordo</span></div><div class="stat"><b>${(T.tot/365).toFixed(1).replace(".",",")}</b><span class="mu">anni di mare</span></div><div class="stat"><b>${list.filter(p=>seaInfo(p).k!=="nn"&&seaInfo(p).k!=="pl").length}</b><span class="mu">imbarchi</span></div></div>`;
+ h+=`<div class="h2">Per posizione</div><div class="card">`+Object.entries(T.byPos).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div class="row"><span class="grow">${esc(k)}</span><b>${v} gg</b></div><div class="bar"><i style="width:${v/max*100}%"></i></div></div>`).join("")+`</div>`;
+ h+=`<div class="h2">Per nave</div><div class="card">`+T.byShip.filter(s=>s.d>0).map(s=>`<div class="row" style="padding:5px 0"><span class="grow">${esc(s.nm)}</span><b>${s.d} gg</b></div>`).join("")+`</div>`;
+ h+=`<p class="mu">Giorni contati inclusi imbarco e sbarco; i contratti in corso fino a oggi, quelli futuri esclusi.</p><div class="h2">Periodi</div>`;
+ h+=list.map(p=>{const i=seaInfo(p);return`<div class="item" data-act="editSea" data-id="${p.id}"><div class="grow"><div class="nm">${esc(p.nave||"—")}</div><div class="mu">${esc(p.pos||"")} · ${fmt(p.on)} → ${fmt(p.off)}${(p.files||[]).length?" · 📎 "+p.files.length:""}</div></div><div style="text-align:right"><span class="chip c-${i.k}">${esc(i.t)}</span><div class="mu" style="margin-top:4px;font-size:11px">${esc(p.stato||"")}</div></div></div>`}).join("");
+ return h;
+}
+function vSend(){
+ const cs=[...D.certs].sort((a,b)=>a.nome.localeCompare(b.nome)),sp=[...D.sea].filter(p=>p.on).sort((a,b)=>a.on<b.on?-1:1);
+ const nf=nFiles();
+ return`<div class="h2">Destinatario</div><div class="card"><label style="margin-top:0">Email</label><input id="to" type="email" inputmode="email" placeholder="crewing@..." value="${esc(localStorage.getItem?.("cm_to")||"")}"><label>Oggetto</label><input id="subj" value="Documenti e servizio di bordo - ${new Date().toLocaleDateString("it-IT")}"></div>
+ <div class="h2">Certificati <button class="btn sec sm" style="float:right;margin-top:-6px" data-act="selCerts">tutti</button></div><div class="card" style="padding:4px 12px">${cs.map(c=>`<label class="chk" style="margin:0;color:var(--tx);font-size:16px"><input type="checkbox" data-sel="certs" data-id="${c.id}" ${sel.certs.has(c.id)?"checked":""}><span class="grow">${esc(c.nome)}<span class="mu"> ${c.scad?"· "+fmt(c.scad):""}${c.files.length?" · 📎"+c.files.length:" · senza file"}</span></span></label>`).join("")}</div>
+ <div class="h2">Periodi di imbarco <button class="btn sec sm" style="float:right;margin-top:-6px" data-act="selSea">tutti</button></div><div class="card" style="padding:4px 12px">${sp.map(p=>`<label class="chk" style="margin:0;color:var(--tx);font-size:16px"><input type="checkbox" data-sel="sea" data-id="${p.id}" ${sel.sea.has(p.id)?"checked":""}><span class="grow">${esc(p.nave)}<span class="mu"> · ${esc(p.pos)} · ${fmt(p.on)} → ${fmt(p.off)}${(p.files||[]).length?" · 📎"+p.files.length:""}</span></span></label>`).join("")}</div>
+ <div class="h2">Messaggio</div><div class="card"><textarea id="body">${esc(buildBody())}</textarea></div>
+ <div class="btns"><button class="btn" data-act="share">Invia con allegati (${nf} file)</button><button class="btn sec" data-act="mailto">Apri Mail solo con testo</button><button class="btn sec" data-act="copy">Copia messaggio</button></div>
+ <p class="mu">«Invia con allegati» apre il menu Condividi di iPhone: scegli Mail e i file sono già allegati.</p>`;
+}
+function buildBody(){
+ const cs=D.certs.filter(c=>sel.certs.has(c.id)),sp=D.sea.filter(p=>sel.sea.has(p.id)).sort((a,b)=>a.on<b.on?-1:1);
+ let t="Buongiorno,\n\nin allegato i documenti richiesti.\n";
+ if(cs.length)t+="\nCERTIFICATI\n"+cs.map(c=>"- "+c.nome+(c.note?" ("+c.note+")":"")+(c.scad?" - scad. "+fmt(c.scad):"")).join("\n")+"\n";
+ if(sp.length){const T=seaTotals(sp);t+="\nSERVIZIO DI BORDO\n"+sp.map(p=>"- "+p.nave.trim()+" - "+p.pos+" - "+fmt(p.on)+" / "+fmt(p.off)+" ("+(seaInfo(p).k==="pl"?"pianificato":seaInfo(p).days+" gg")+")").join("\n")+"\nTotale: "+T.tot+" giorni ("+ymd(T.tot)+")\n"}
+ return t+"\nCordiali saluti,\nNicola Trinchese";
+}
+function vSet(){
+ return`<div class="h2">Scadenze nel Calendario</div><div class="card"><p class="mu" style="margin-top:0">Genera un file .ics con tutte le scadenze e promemoria a 90 e 30 giorni prima. Aprilo su iPhone e scegli «Aggiungi tutti».</p><button class="btn" data-act="ics">Esporta nel Calendario</button></div>
+ <div class="h2">Backup e ripristino</div><div class="card"><p class="mu" style="margin-top:0">I dati restano solo su questo iPhone. Il backup comprende dati e tutti i PDF allegati. Ultimo backup: <b style="color:var(--tx)">${LB?new Date(LB).toLocaleDateString("it-IT"):"mai"}</b></p><div class="btns"><button class="btn" data-act="export">Salva backup su iCloud Drive</button><button class="btn sec" data-act="import">Ripristina da backup (.json)</button></div><p class="mu" style="margin-bottom:0">Nel menu che si apre scegli <b>Salva su File → iCloud Drive → CertMare → Backup</b>.</p></div>
+ <div class="h2">Info</div><div class="card mu">${D.certs.length} certificati · ${D.sea.length} periodi di imbarco · ${D.certs.reduce((n,c)=>n+c.files.length,0)+D.sea.reduce((n,p)=>n+(p.files||[]).length,0)} file allegati<br>Archiviazione: ${db?"locale sul dispositivo":"temporanea (solo questa sessione)"}</div>`;
+}
+
+/* ---------- editor ---------- */
+function openSheet(h){$("#sheetBody").innerHTML=h;$("#sheet").classList.add("on")}
+function closeSheet(){$("#sheet").classList.remove("on");edit=null}
+const blankCert=()=>({id:uid(),nome:"",cat:"",scad:"",note:"",files:[]});
+function certForm(c){edit={type:"cert",c:structuredClone(c||blankCert()),isNew:!c};showCertForm()}
+function showCertForm(){
+ const c=edit.c,n=edit.isNew;
+ openSheet(`<h2 style="margin:0 0 4px">${n?"Nuovo certificato":"Certificato"}</h2>
+ <label>Nome</label><input id="f_nome" value="${esc(c.nome)}"><label>Categoria</label><input id="f_cat" value="${esc(c.cat)}" list="cats"><datalist id="cats">${[...new Set(D.certs.map(x=>x.cat))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
+ <label>Scadenza (vuoto = nessuna)</label><input id="f_scad" type="date" value="${esc(c.scad)}"><label>Note / numero</label><input id="f_note" value="${esc(c.note)}">
+ <label>File allegati</label><div id="files">${filesHtml(c)}</div><div class="btns"><button class="btn" data-act="scan">📷 Scansiona certificato (crea PDF)</button><button class="btn sec" data-act="attach">📎 Allega PDF o foto esistenti</button></div>
+ <div class="btns"><button class="btn" data-act="saveCert">Salva</button>${n?"":`<button class="btn dg" data-act="delCert">Elimina</button>`}<button class="btn sec" data-act="close">Chiudi</button></div>`);
+}
+const filesHtml=c=>c.files.map((f,i)=>`<div class="file"><a href="#" data-act="openFile" data-i="${i}">${esc(f.name)}</a><span class="mu">${Math.round(f.size/1024)} KB</span><button class="x" data-act="rmFile" data-i="${i}">×</button></div>`).join("")||`<div class="mu">Nessun file</div>`;
+function seaForm(p){edit={type:"sea",p:{files:[],...structuredClone(p||{id:uid(),nave:"",pos:"",on:"",off:"",stato:"Da processare"})},isNew:!p};showSeaForm()}
+function kindBlock(k){
+ const fs=edit.p.files.map((f,i)=>({f,i})).filter(x=>x.f.kind===k);
+ return`<label>${k}</label>`+(fs.map(({f,i})=>`<div class="file"><a href="#" data-act="openFile" data-i="${i}">${esc(f.name)}</a><span class="mu">${Math.round(f.size/1024)} KB</span><button class="x" data-act="rmFile" data-i="${i}">×</button></div>`).join("")||`<div class="mu">Nessun file</div>`)
+ +`<div class="btns" style="grid-template-columns:1fr 1fr"><button class="btn sec sm" style="width:100%" data-act="scan" data-kind="${k}">📷 Scansiona</button><button class="btn sec sm" style="width:100%" data-act="attach" data-kind="${k}">📎 Allega</button></div>`;
+}
+function showSeaForm(){
+ const p=edit.p,n=edit.isNew,pos=["3rd Officer","2nd Officer","1st Officer","1st Officer Navigation","Safety Officer","Chief Officer","Staff Captain","Captain"];
+ openSheet(`<h2 style="margin:0 0 4px">${n?"Nuovo imbarco":"Imbarco"}</h2>
+ <label>Nave</label><input id="f_nave" value="${esc(p.nave)}" list="ships"><datalist id="ships">${[...new Set(D.sea.map(x=>x.nave.trim()))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
+ <label>Posizione</label><input id="f_pos" value="${esc(p.pos)}" list="poss"><datalist id="poss">${pos.map(x=>`<option value="${x}">`).join("")}</datalist>
+ <label>Sign on</label><input id="f_on" type="date" value="${esc(p.on)}"><label>Sign off</label><input id="f_off" type="date" value="${esc(p.off)}">
+ <label>Stato</label><select id="f_st">${["Da processare","Inviato a Bahamas","Su libretto"].map(s=>`<option ${s===p.stato?"selected":""}>${s}</option>`).join("")}</select>
+ ${kindBlock("Valutazione")}${kindBlock("Discharge")}
+ <div class="btns"><button class="btn" data-act="saveSea">Salva</button>${n?"":`<button class="btn dg" data-act="delSea">Elimina</button>`}<button class="btn sec" data-act="close">Chiudi</button></div>`);
+}
+
+/* ---------- file helpers ---------- */
+function dl(blob,name){
+ const f=new File([blob],name,{type:blob.type});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){return navigator.share({files:[f],title:name}).then(()=>true).catch(()=>false)}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},3000);return true;
+}
+async function collectFiles(){
+ const out=[];
+ for(const p of D.sea.filter(p=>sel.sea.has(p.id)))for(const f of p.files||[]){const b=await fGet(f.id);if(b)out.push(new File([b],(p.nave.trim()+" "+f.name).replace(/[\\/:*?"<>|]/g,"_"),{type:f.type||b.type}))}
+ for(const c of D.certs.filter(c=>sel.certs.has(c.id)))for(const f of c.files){const b=await fGet(f.id);if(b)out.push(new File([b],(c.nome+" - "+f.name).replace(/[\\/:*?"<>|]/g,"_"),{type:f.type||b.type}))}
+ return out;
+}
+function ics(){
+ const z=n=>String(n).padStart(2,"0"),stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+ let s="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//CertMare//IT\r\nCALSCALE:GREGORIAN\r\n";
+ D.certs.filter(c=>c.scad).forEach(c=>{const d=c.scad.replace(/-/g,""),nx=new Date(U(c.scad)+DAY),e=nx.getUTCFullYear()+z(nx.getUTCMonth()+1)+z(nx.getUTCDate());
+  s+=`BEGIN:VEVENT\r\nUID:${c.id}@certmare\r\nDTSTAMP:${stamp}\r\nDTSTART;VALUE=DATE:${d}\r\nDTEND;VALUE=DATE:${e}\r\nSUMMARY:Scadenza: ${c.nome.replace(/[,;]/g," ")}\r\nDESCRIPTION:${(c.cat||"").replace(/[,;]/g," ")}\r\n`;
+  [90,30].forEach(n=>{s+=`BEGIN:VALARM\r\nTRIGGER:-P${n}D\r\nACTION:DISPLAY\r\nDESCRIPTION:${c.nome.replace(/[,;]/g," ")} scade tra ${n} giorni\r\nEND:VALARM\r\n`});s+="END:VEVENT\r\n"});
+ return new Blob([s+"END:VCALENDAR\r\n"],{type:"text/calendar"});
+}
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+
+/* ---------- eventi ---------- */
+document.addEventListener("click",async e=>{
+ const nb=e.target.closest("nav button");if(nb){tab=nb.dataset.t;render();return}
+ if(e.target.closest("#fab")){if(tab==="sea")seaForm();else{edit=null;openSheet(`<h2 style="margin:0 0 6px">Nuovo certificato</h2><p class="mu" style="margin-top:0">Inquadra il documento: lo ritaglio, lo pulisco e lo trasformo in PDF.</p><div class="btns"><button class="btn" data-act="scanNew">📷 Scansiona il certificato</button><button class="btn sec" data-act="manual">✍️ Inserisci a mano</button><button class="btn sec" data-act="close">Annulla</button></div>`)}return}
+ if(e.target.id==="sheet"){closeSheet();return}
+ const el=e.target.closest("[data-act]");if(!el)return;
+ const a=el.dataset.act,id=el.dataset.id,i=+el.dataset.i;
+ if(a==="editCert"){certForm(D.certs.find(c=>c.id===id))}
+ else if(a==="editSea"){seaForm(D.sea.find(p=>p.id===id))}
+ else if(a==="close"){closeSheet()}
+ else if(a==="scanNew"){KIND=null;edit={type:"cert",c:blankCert(),isNew:true};startScan()}
+ else if(a==="manual"){certForm()}
+ else if(a==="scan"){grabAny();KIND=el.dataset.kind||null;startScan()}
+ else if(a==="scRot"){rotateSrc()}
+ else if(a==="scUse"){await usePage()}
+ else if(a==="scAdd"){$("#cam").click()}
+ else if(a==="scPdf"){await makePdf()}
+ else if(a==="scDel"){S.pages.splice(i,1);S.pages.length?showPages():scanBack()}
+ else if(a==="scCancel"){S.pages.length&&!el.dataset.hard?showPages():scanBack()}
+ else if(a==="scFilter"){S.filter=el.dataset.f;document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b===el))}
+ else if(a==="attach"){grabAny();KIND=el.dataset.kind||null;$("#pick").click()}
+ else if(a==="openFile"){e.preventDefault();const f=target().files[i],b=await fGet(f.id);if(!b){toast("File non trovato");return}
+   const file=new File([b],f.name,{type:f.type});
+   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const u=URL.createObjectURL(b);const w=window.open(u,"_blank");if(!w)dl(b,f.name)}}
+ else if(a==="rmFile"){grabAny();const f=target().files.splice(i,1)[0];edit.removed=(edit.removed||[]).concat(f.id);if(edit.type==="sea")showSeaForm();else $("#files").innerHTML=filesHtml(edit.c)}
+ else if(a==="saveCert"){grab();const c=edit.c;if(!c.nome.trim()){toast("Serve un nome");return}
+   (edit.removed||[]).forEach(fDel);{let k=0;const sc=c.files.filter(f=>/^Scansione/.test(f.name));sc.forEach(f=>{k++;f.name=c.nome.trim().replace(/[\\/:*?"<>|]/g,"_")+(sc.length>1?" "+k:"")+".pdf"})}if(edit.isNew)D.certs.push(c);else D.certs[D.certs.findIndex(x=>x.id===c.id)]=c;await save();closeSheet();render()}
+ else if(a==="delCert"){if(!confirm("Eliminare questo certificato e i suoi file?"))return;const c=edit.c;
+   for(const f of D.certs.find(x=>x.id===c.id).files)await fDel(f.id);D.certs=D.certs.filter(x=>x.id!==c.id);await save();closeSheet();render()}
+ else if(a==="saveSea"){const p=edit.p;p.nave=$("#f_nave").value.trim();p.pos=$("#f_pos").value.trim();p.on=$("#f_on").value;p.off=$("#f_off").value;p.stato=$("#f_st").value;
+   if(!p.nave||!p.on){toast("Servono nave e sign on");return}
+   if(p.off&&p.off<p.on){toast("Sign off prima del sign on");return}
+   (edit.removed||[]).forEach(fDel);if(edit.isNew)D.sea.push(p);else D.sea[D.sea.findIndex(x=>x.id===p.id)]=p;await save();closeSheet();render()}
+ else if(a==="delSea"){if(!confirm("Eliminare questo imbarco?"))return;for(const f of (D.sea.find(x=>x.id===edit.p.id).files||[]))await fDel(f.id);D.sea=D.sea.filter(x=>x.id!==edit.p.id);await save();closeSheet();render()}
+ else if(a==="selCerts"){const all=D.certs.every(c=>sel.certs.has(c.id));sel.certs=new Set(all?[]:D.certs.map(c=>c.id));render()}
+ else if(a==="selSea"){const l=D.sea.filter(p=>p.on),all=l.every(p=>sel.sea.has(p.id));sel.sea=new Set(all?[]:l.map(p=>p.id));render()}
+ else if(a==="copy"){try{await navigator.clipboard.writeText($("#body").value);toast("Messaggio copiato")}catch(x){$("#body").select();toast("Seleziona e copia")}}
+ else if(a==="mailto"){const to=$("#to").value;try{localStorage.setItem("cm_to",to)}catch(x){}
+   location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent($("#subj").value)+"&body="+encodeURIComponent($("#body").value)}
+ else if(a==="share"){const to=$("#to").value;try{localStorage.setItem("cm_to",to)}catch(x){}
+   const files=await collectFiles(),text=$("#body").value,title=$("#subj").value;
+   if(!files.length&&!sel.certs.size&&!sel.sea.size){toast("Seleziona almeno un certificato");return}
+   if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title,text})}catch(x){}}
+   else{toast(files.length?"Condivisione file non supportata qui":"Nessun file allegato: apro Mail con il testo");setTimeout(()=>{location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(text)},900)}}
+ else if(a==="ics"){dl(ics(),"CertMare-scadenze.ics")}
+ else if(a==="export"){
+   const out=structuredClone(D);for(const c of out.certs)for(const f of c.files){const b=await fGet(f.id);f.data=b?await b64(b):null}
+   for(const p of out.sea)for(const f of p.files||[]){const b=await fGet(f.id);f.data=b?await b64(b):null}
+   if(await dl(new Blob([JSON.stringify(out)],{type:"application/json"}),"CertMare-backup-"+todayStr()+".json")){LB=Date.now();await kvSet("lastBackup",LB);toast("Backup salvato");render()}}
+ else if(a==="import"){$("#imp").click()}
+});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.sel){const s=sel[t.dataset.sel];t.checked?s.add(t.dataset.id):s.delete(t.dataset.id);const b=$("#body");if(b){b.value=buildBody();const n=nFiles();const sb=document.querySelector('[data-act="share"]');if(sb)sb.textContent="Invia con allegati ("+n+" file)"}}});
+let KIND=null;
+const target=()=>edit.type==="sea"?edit.p:edit.c;
+function grabSea(){if($("#f_nave")){const p=edit.p;p.nave=$("#f_nave").value.trim();p.pos=$("#f_pos").value.trim();p.on=$("#f_on").value;p.off=$("#f_off").value;p.stato=$("#f_st").value}}
+function grabAny(){edit.type==="sea"?grabSea():grab()}
+const nFiles=()=>[...sel.certs].reduce((n,id)=>n+((D.certs.find(c=>c.id===id)||{files:[]}).files.length),0)+[...sel.sea].reduce((n,id)=>n+(((D.sea.find(p=>p.id===id)||{}).files)||[]).length,0);
+function grab(){if(!edit||edit.type!=="cert")return;const g=i=>$("#"+i)?.value;if($("#f_nome")){edit.c.nome=g("f_nome").trim();edit.c.cat=g("f_cat").trim();edit.c.scad=g("f_scad");edit.c.note=g("f_note").trim()}}
+$("#pick").addEventListener("change",async e=>{
+ if(!edit)return;
+ for(const f of e.target.files){const id=uid();await fPut(id,f);target().files.push({id,name:f.name,type:f.type,size:f.size,...(KIND?{kind:KIND}:{})})}
+ e.target.value="";if(edit.type==="sea")showSeaForm();else $("#files").innerHTML=filesHtml(edit.c);toast("File aggiunto — ricordati di salvare");
+});
+$("#imp").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const j=JSON.parse(await f.text());if(!Array.isArray(j.certs)||!Array.isArray(j.sea))throw 0;
+  if(!confirm("Importare "+j.certs.length+" certificati e "+j.sea.length+" imbarchi? Sostituisce i dati attuali."))return;
+  for(const c of j.certs){c.files=c.files||[];for(const fl of c.files){if(fl.data){const b=await (await fetch(fl.data)).blob();await fPut(fl.id,b);delete fl.data}}}
+  for(const p of j.sea){p.files=p.files||[];for(const fl of p.files){if(fl.data){const b=await (await fetch(fl.data)).blob();await fPut(fl.id,b);delete fl.data}}}
+  D={version:1,certs:j.certs,sea:j.sea};await save();render();toast("Dati importati")}catch(x){toast("File non valido")}
+ e.target.value="";
+});
+
+
+/* ---------- scanner: foto -> ritaglio -> filtro -> PDF ---------- */
+let S={pages:[],src:null,pts:null,filter:"doc"};
+const dpr=Math.min(window.devicePixelRatio||1,2);
+function startScan(){S={pages:[],src:null,pts:null,filter:"doc"};$("#cam").click()}
+function scanBack(){S.src=null;if(edit.type==="sea")showSeaForm();else if(edit&&edit.isNew&&!edit.c.files.length&&!edit.c.nome)closeSheet();else showCertForm()}
+$("#cam").addEventListener("change",e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;
+ const img=new Image(),u=URL.createObjectURL(f);
+ img.onload=()=>{const m=2200,k=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+  c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);S.src=c;S.pts=null;showCrop()};
+ img.onerror=()=>toast("Immagine non leggibile");img.src=u;
+});
+function cropSize(){const w=Math.min(innerWidth,720)-32,r=S.src.height/S.src.width,maxH=innerHeight*.58;let cw=w,ch=w*r;if(ch>maxH){ch=maxH;cw=ch/r}return[Math.floor(cw),Math.floor(ch)]}
+function showCrop(){
+ const[cw,ch]=cropSize();
+ openSheet(`<h2 style="margin:0 0 2px">Ritaglia il documento</h2><p class="mu" style="margin:0 0 8px">Trascina i 4 angoli sui bordi del foglio.</p>
+ <canvas id="cv" style="width:${cw}px;height:${ch}px;touch-action:none;display:block;margin:0 auto;border-radius:8px"></canvas>
+ <div class="seg"><button data-act="scFilter" data-f="doc" class="${S.filter==="doc"?"on":""}">Documento</button><button data-act="scFilter" data-f="gray" class="${S.filter==="gray"?"on":""}">Grigi</button><button data-act="scFilter" data-f="color" class="${S.filter==="color"?"on":""}">Colore</button></div>
+ <div class="btns"><button class="btn" data-act="scUse">Usa questa pagina</button><button class="btn sec" data-act="scRot">↻ Ruota</button><button class="btn sec" data-act="scCancel">Annulla</button></div>`);
+ const cv=$("#cv");cv.width=cw*dpr;cv.height=ch*dpr;const k=cv.width/S.src.width;
+ if(!S.pts){const w=S.src.width,h=S.src.height,m=.06;S.pts=[[w*m,h*m],[w*(1-m),h*m],[w*(1-m),h*(1-m)],[w*m,h*(1-m)]]}
+ const g=cv.getContext("2d");let drag=-1;
+ const draw=()=>{g.drawImage(S.src,0,0,cv.width,cv.height);g.save();g.beginPath();g.rect(0,0,cv.width,cv.height);S.pts.forEach((p,i)=>i?g.lineTo(p[0]*k,p[1]*k):g.moveTo(p[0]*k,p[1]*k));g.closePath();g.fillStyle="rgba(5,12,22,.55)";g.fill("evenodd");g.restore();
+  g.beginPath();S.pts.forEach((p,i)=>i?g.lineTo(p[0]*k,p[1]*k):g.moveTo(p[0]*k,p[1]*k));g.closePath();g.strokeStyle="#f0b429";g.lineWidth=2*dpr;g.stroke();
+  S.pts.forEach(p=>{g.beginPath();g.arc(p[0]*k,p[1]*k,13*dpr,0,7);g.fillStyle="rgba(240,180,41,.35)";g.fill();g.strokeStyle="#f0b429";g.stroke()})};
+ const pos=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)*cv.width/r.width/k,(ev.clientY-r.top)*cv.height/r.height/k]};
+ cv.onpointerdown=ev=>{const[x,y]=pos(ev);let b=1e9;S.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y)*k/dpr;if(d<b){b=d;drag=i}});if(b>60)drag=-1;if(drag>=0){cv.setPointerCapture(ev.pointerId);ev.preventDefault()}};
+ cv.onpointermove=ev=>{if(drag<0)return;const[x,y]=pos(ev);S.pts[drag]=[Math.max(0,Math.min(S.src.width,x)),Math.max(0,Math.min(S.src.height,y))];draw()};
+ cv.onpointerup=cv.onpointercancel=()=>{drag=-1};
+ draw();
+}
+function rotateSrc(){const s=S.src,c=document.createElement("canvas");c.width=s.height;c.height=s.width;const g=c.getContext("2d");g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(s,0,0);S.src=c;S.pts=null;showCrop()}
+function warp(src,P){
+ const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ let w=Math.max(d(P[0],P[1]),d(P[3],P[2])),h=Math.max(d(P[0],P[3]),d(P[1],P[2]));
+ const k=Math.min(1,1800/Math.max(w,h));w=Math.max(50,Math.round(w*k));h=Math.max(50,Math.round(h*k));
+ const[x0,y0]=P[0],[x1,y1]=P[1],[x2,y2]=P[2],[x3,y3]=P[3];
+ const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3,det=dx1*dy2-dx2*dy1;
+ const gg=det?(dx3*dy2-dx2*dy3)/det:0,hh=det?(dx1*dy3-dx3*dy1)/det:0;
+ const a=x1-x0+gg*x1,b=x3-x0+hh*x3,c=x0,dd=y1-y0+gg*y1,e=y3-y0+hh*y3,f=y0;
+ const sw=src.width,sh=src.height,sd=src.getContext("2d").getImageData(0,0,sw,sh).data;
+ const out=document.createElement("canvas");out.width=w;out.height=h;const og=out.getContext("2d"),oi=og.createImageData(w,h),od=oi.data;
+ for(let j=0;j<h;j++){const v=j/(h-1);for(let i=0;i<w;i++){const u=i/(w-1),q=gg*u+hh*v+1,X=(a*u+b*v+c)/q,Y=(dd*u+e*v+f)/q;
+  const xi=Math.max(0,Math.min(sw-2,Math.floor(X))),yi=Math.max(0,Math.min(sh-2,Math.floor(Y))),fx=Math.max(0,Math.min(1,X-xi)),fy=Math.max(0,Math.min(1,Y-yi));
+  const p=(yi*sw+xi)*4,p2=p+sw*4,o=(j*w+i)*4;
+  for(let ch=0;ch<3;ch++)od[o+ch]=(sd[p+ch]*(1-fx)+sd[p+4+ch]*fx)*(1-fy)+(sd[p2+ch]*(1-fx)+sd[p2+4+ch]*fx)*fy;od[o+3]=255}}
+ og.putImageData(oi,0,0);return out;
+}
+function applyFilter(cv,mode){
+ if(mode==="color")return cv;
+ const w=cv.width,h=cv.height,g=cv.getContext("2d"),im=g.getImageData(0,0,w,h),d=im.data,n=w*h,gr=new Uint8ClampedArray(n);
+ for(let i=0;i<n;i++)gr[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+ let bg=null;
+ if(mode==="doc"){const sm=document.createElement("canvas");sm.width=Math.max(8,w>>4);sm.height=Math.max(8,h>>4);const sg=sm.getContext("2d"),t=sg.createImageData(sm.width,sm.height);
+  const tmp=document.createElement("canvas");tmp.width=w;tmp.height=h;const tg=tmp.getContext("2d"),ti=tg.createImageData(w,h);for(let i=0;i<n;i++){ti.data[i*4]=ti.data[i*4+1]=ti.data[i*4+2]=gr[i];ti.data[i*4+3]=255}tg.putImageData(ti,0,0);
+  sg.imageSmoothingQuality="high";sg.drawImage(tmp,0,0,sm.width,sm.height);
+  // il fondo e' il valore piu' chiaro nel vicinato: dilatazione sul piccolo, poi sfocatura
+  const sd=sg.getImageData(0,0,sm.width,sm.height),W=sm.width,H=sm.height,mx=new Uint8ClampedArray(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let m=0;for(let yy=Math.max(0,y-2);yy<=Math.min(H-1,y+2);yy++)for(let xx=Math.max(0,x-2);xx<=Math.min(W-1,x+2);xx++)m=Math.max(m,sd.data[(yy*W+xx)*4]);mx[y*W+x]=m}
+  for(let i=0;i<W*H;i++){t.data[i*4]=t.data[i*4+1]=t.data[i*4+2]=mx[i];t.data[i*4+3]=255}sg.putImageData(t,0,0);
+  const bc=document.createElement("canvas");bc.width=w;bc.height=h;const bg2=bc.getContext("2d");bg2.imageSmoothingQuality="high";bg2.drawImage(sm,0,0,w,h);bg=bg2.getImageData(0,0,w,h).data}
+ for(let i=0;i<n;i++){let v=gr[i];
+  if(bg)v=Math.min(255,v/Math.max(bg[i*4],40)*255);
+  const lo=bg?105:20,hi=bg?225:235;v=Math.max(0,Math.min(255,(v-lo)/(hi-lo)*255));
+  d[i*4]=d[i*4+1]=d[i*4+2]=v}
+ g.putImageData(im,0,0);return cv;
+}
+const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,"image/jpeg",q));
+async function usePage(){
+ toast("Elaboro…");await new Promise(r=>setTimeout(r,30));
+ let c=warp(S.src,S.pts);c=applyFilter(c,S.filter);
+ S.pages.push({blob:await toBlob(c,.85),w:c.width,h:c.height,url:null});S.src=null;showPages();
+}
+function showPages(){
+ S.pages.forEach(p=>{if(!p.url)p.url=URL.createObjectURL(p.blob)});
+ openSheet(`<h2 style="margin:0 0 6px">Scansione · ${S.pages.length} pag.</h2><div class="thumbs">${S.pages.map((p,i)=>`<div><b>${i+1}</b><img src="${p.url}" alt="Pagina ${i+1}"><button data-act="scDel" data-i="${i}">×</button></div>`).join("")}</div>
+ <div class="btns"><button class="btn" data-act="scPdf">Crea PDF (${S.pages.length} ${S.pages.length>1?"pagine":"pagina"})</button><button class="btn sec" data-act="scAdd">📷 Aggiungi un'altra pagina</button><button class="btn dg" data-act="scCancel" data-hard="1">Scarta scansione</button></div>`);
+}
+function buildPdf(pages){
+ const enc=new TextEncoder(),parts=[],off=[];let pos=0;
+ const add=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);pos+=b.length};
+ add(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));
+ const N=pages.length,obj=(n,fn)=>{off[n]=pos;add(n+" 0 obj\n");fn();add("\nendobj\n")};
+ obj(1,()=>add("<< /Type /Catalog /Pages 2 0 R >>"));
+ obj(2,()=>add("<< /Type /Pages /Count "+N+" /Kids ["+pages.map((_,i)=>(3+3*i)+" 0 R").join(" ")+"] >>"));
+ pages.forEach((p,i)=>{const s=842/Math.max(p.w,p.h),W=(p.w*s).toFixed(2),H=(p.h*s).toFixed(2),pn=3+3*i,cn=pn+1,im=pn+2,cs="q "+W+" 0 0 "+H+" 0 0 cm /Im0 Do Q";
+  obj(pn,()=>add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W+" "+H+"] /Resources << /XObject << /Im0 "+im+" 0 R >> >> /Contents "+cn+" 0 R >>"));
+  obj(cn,()=>add("<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream"));
+  obj(im,()=>{add("<< /Type /XObject /Subtype /Image /Width "+p.w+" /Height "+p.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.bytes.length+" >>\nstream\n");add(p.bytes);add("\nendstream")})});
+ const xr=pos,tot=3+3*N;add("xref\n0 "+tot+"\n0000000000 65535 f \n");
+ for(let n=1;n<tot;n++)add(String(off[n]).padStart(10,"0")+" 00000 n \n");
+ add("trailer\n<< /Size "+tot+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF\n");
+ return new Blob(parts,{type:"application/pdf"});
+}
+async function makePdf(){
+ toast("Creo il PDF…");
+ const pgs=[];for(const p of S.pages)pgs.push({w:p.w,h:p.h,bytes:new Uint8Array(await p.blob.arrayBuffer())});
+ const pdf=buildPdf(pgs),id=uid(),nm=KIND?(KIND+" - "+((edit.p.nave||"nave").trim())+" "+(edit.p.on||todayStr())+".pdf"):"Scansione "+todayStr()+".pdf";
+ await fPut(id,pdf);target().files.push({id,name:nm,type:"application/pdf",size:pdf.size,...(KIND?{kind:KIND}:{})});
+ S.pages.forEach(p=>p.url&&URL.revokeObjectURL(p.url));S.pages=[];if(edit.type==="sea")showSeaForm();else showCertForm();toast("PDF creato e allegato — ricordati di salvare");
+}
+
+/* ---------- avvio ---------- */
+(async()=>{
+ await openDB();
+ LB=(await kvGet("lastBackup"))||0;const saved=await kvGet("data");if(saved&&saved.certs)D=saved;D.sea.forEach(p=>{p.files=p.files||[]});
+ render();
+ if(!D.certs.length&&!D.sea.length){tab="set";render();toast("Importa il file certmare-dati.json per iniziare")}
+ try{if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+})();
+</script>
+</body>
+</html>

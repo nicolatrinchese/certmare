@@ -176,7 +176,7 @@ function vSea(){
  let h=`<div class="stats"><div class="stat"><b>${T.tot}</b><span class="mu">giorni a bordo</span></div><div class="stat"><b>${(T.tot/365).toFixed(1).replace(".",",")}</b><span class="mu">anni di mare</span></div><div class="stat"><b>${list.filter(p=>seaInfo(p).k!=="nn"&&seaInfo(p).k!=="pl").length}</b><span class="mu">imbarchi</span></div></div>`;
  h+=`<div class="h2">Per posizione</div><div class="card">`+Object.entries(T.byPos).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div class="row"><span class="grow">${esc(k)}</span><b>${v} gg</b></div><div class="bar"><i style="width:${v/max*100}%"></i></div></div>`).join("")+`</div>`;
  h+=`<div class="h2">Per nave</div><div class="card">`+T.byShip.filter(s=>s.d>0).map(s=>`<div class="row" style="padding:5px 0"><span class="grow">${esc(s.nm)}</span><b>${s.d} gg</b></div>`).join("")+`</div>`;
- h+=`<p class="mu">Giorni contati inclusi imbarco e sbarco; i contratti in corso fino a oggi, quelli futuri esclusi.</p><div class="h2">Periodi</div>`;
+ h+=`<p class="mu">Giorni effettivi (sbarco meno imbarco, come in Notion); i contratti in corso fino a oggi, quelli futuri esclusi.</p><div class="h2">Periodi</div>`;
  h+=list.map(p=>{const i=seaInfo(p);return`<div class="item" data-act="editSea" data-id="${p.id}"><div class="grow"><div class="nm">${esc(p.nave||"—")}</div><div class="mu">${esc(p.pos||"")} · ${fmt(p.on)} → ${fmt(p.off)}${(p.files||[]).length?" · 📎 "+p.files.length:""}</div></div><div style="text-align:right"><span class="chip c-${i.k}">${esc(i.t)}</span><div class="mu" style="margin-top:4px;font-size:11px">${esc(p.stato||"")}</div></div></div>`}).join("");
  return h;
 }

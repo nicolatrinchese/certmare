@@ -146,7 +146,7 @@ let tab="cert",sel={certs:new Set(),sea:new Set()},edit=null;
 const toast=(m)=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)};
 function render(){
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
- $("#fab").classList.toggle("hide",!(tab==="cert"||tab==="sea"));
+ $("#fab").classList.toggle("hide",!(tab==="cert"||tab==="sea"||tab==="doc"));
  const sc=D.certs.filter(c=>{const s=status(c);return s.k==="er"||s.k==="wa"}).length;
  $("#sub").textContent=sc?sc+" da controllare":"";
  try{navigator.setAppBadge&&(sc?navigator.setAppBadge(sc):navigator.clearAppBadge())}catch(e){}
@@ -166,12 +166,12 @@ function vCert(){
 }
 function vDoc(){
  const row=(k,id,f,i)=>`<div class="item" data-act="openDoc" data-k="${k}" data-id="${id}" data-i="${i}"><div class="grow"><div class="nm" style="font-size:14px">📄 ${esc(f.name)}</div>${f.kind?`<div class="mu">${esc(f.kind)}</div>`:""}</div></div>`;
- let h=`<p class="mu" style="margin-top:0">Tutti i certificati e gli imbarchi con i relativi file. Tocca un file per aprirlo o inviarlo.</p><div class="h2">Certificati (${D.certs.length})</div>`;
+ let h=`<p class="mu" style="margin-top:0">Tutti i certificati e gli imbarchi con i relativi file. Tocca un certificato per cambiare la scadenza o allegare/scansionare il file; tocca un file per aprirlo o inviarlo.</p><div class="btns"><button class="btn" data-act="newCert">+ Nuovo certificato</button></div><div class="h2">Certificati (${D.certs.length})</div>`;
  const cats=[...new Set(D.certs.map(c=>c.cat))];
  for(const cat of cats){h+=`<div class="mu" style="margin:10px 0 4px"><b>${esc(cat)}</b></div>`;
-  for(const c of D.certs.filter(x=>x.cat===cat)){const st=status(c);h+=`<div class="card" style="margin-bottom:8px"><div class="row"><span class="grow nm">${esc(c.nome)}</span><span class="chip c-${st.k}">${esc(st.t)}</span></div><div class="mu">${c.scad?"Scade il "+fmt(c.scad):"Senza scadenza"}${c.note?" · "+esc(c.note):""}</div>${c.files.length?c.files.map((f,i)=>row("c",c.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}}
+  for(const c of D.certs.filter(x=>x.cat===cat)){const st=status(c);h+=`<div class="card" style="margin-bottom:8px"><div data-act="editCert" data-id="${c.id}"><div class="row"><span class="grow nm">${esc(c.nome)}</span><span class="chip c-${st.k}">${esc(st.t)}</span></div><div class="mu">${c.scad?"Scade il "+fmt(c.scad):"Senza scadenza"}${c.note?" · "+esc(c.note):""} · <b style="color:var(--ac)">Modifica / scansiona ›</b></div></div>${c.files.length?c.files.map((f,i)=>row("c",c.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}}
  h+=`<div class="h2">Imbarchi (${D.sea.length})</div>`;
- for(const p of [...D.sea].sort((a,b)=>(b.on||"")<(a.on||"")?-1:1)){const fl=p.files||[];h+=`<div class="card" style="margin-bottom:8px"><div class="nm">${esc(p.nave||"—")}</div><div class="mu">${esc(p.pos||"")} · ${fmt(p.on)} → ${fmt(p.off)}</div>${fl.length?fl.map((f,i)=>row("s",p.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}
+ for(const p of [...D.sea].sort((a,b)=>(b.on||"")<(a.on||"")?-1:1)){const fl=p.files||[];h+=`<div class="card" style="margin-bottom:8px"><div data-act="editSea" data-id="${p.id}"><div class="nm">${esc(p.nave||"—")}</div><div class="mu">${esc(p.pos||"")} · ${fmt(p.on)} → ${fmt(p.off)} · <b style="color:var(--ac)">Modifica ›</b></div></div>${fl.length?fl.map((f,i)=>row("s",p.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}
  return h}
 async function openStored(f){const b=await fGet(f.id);if(!b){toast("File non trovato");return}
  const file=new File([b],f.name,{type:f.type});
@@ -290,6 +290,7 @@ document.addEventListener("click",async e=>{
  else if(a==="scCancel"){S.pages.length&&!el.dataset.hard?showPages():scanBack()}
  else if(a==="scFilter"){S.filter=el.dataset.f;document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b===el))}
  else if(a==="attach"){grabAny();KIND=el.dataset.kind||null;$("#pick").click()}
+ else if(a==="newCert"){$("#fab").click()}
  else if(a==="openDoc"){const it=el.dataset.k==="c"?D.certs.find(x=>x.id===id):D.sea.find(x=>x.id===id);if(it&&it.files[i])await openStored(it.files[i])}
  else if(a==="openFile"){e.preventDefault();const f=target().files[i],b=await fGet(f.id);if(!b){toast("File non trovato");return}
    const file=new File([b],f.name,{type:f.type});
@@ -318,7 +319,7 @@ document.addEventListener("click",async e=>{
  else if(a==="export"){
    const out=structuredClone(D);for(const c of out.certs)for(const f of c.files){const b=await fGet(f.id);f.data=b?await b64(b):null}
    for(const p of out.sea)for(const f of p.files||[]){const b=await fGet(f.id);f.data=b?await b64(b):null}
-   if(await dl(new Blob([JSON.stringify(out)],{type:"application/json"}),"CertMare-backup-"+todayStr()+".json")){LB=Date.now();await kvSet("lastBackup",LB);toast("Backup salvato");render()}}
+   if(await dl(new Blob([JSON.stringify(out)],{type:"application/json"}),"CertMare-backup-con-allegati.json")){LB=Date.now();await kvSet("lastBackup",LB);toast("Backup salvato");render()}}
  else if(a==="import"){$("#imp").click()}
 });
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.sel){const s=sel[t.dataset.sel];t.checked?s.add(t.dataset.id):s.delete(t.dataset.id);const b=$("#body");if(b){b.value=buildBody();const n=nFiles();const sb=document.querySelector('[data-act="share"]');if(sb)sb.textContent="Invia con allegati ("+n+" file)"}}});

@@ -116,7 +116,8 @@ async function fGet(id){return db?(await idb("files","readonly",s=>s.get(id)))||
 async function fDel(id){delete mem.files[id];if(db)await idb("files","readwrite",s=>s.delete(id))}
 
 let D={version:1,certs:[],sea:[]},LB=0;
-const save=()=>kvSet("data",D);
+let CH=0;
+const save=async()=>{CH++;await kvSet("changes",CH);await kvSet("data",D)};
 
 /* ---------- logica ---------- */
 function status(c){
@@ -166,21 +167,24 @@ function vCert(){
 }
 function vDoc(){
  const row=(k,id,f,i)=>`<div class="item" data-act="openDoc" data-k="${k}" data-id="${id}" data-i="${i}"><div class="grow"><div class="nm" style="font-size:14px">📄 ${esc(f.name)}</div>${f.kind?`<div class="mu">${esc(f.kind)}</div>`:""}</div></div>`;
- let h=`<p class="mu" style="margin-top:0">Tutti i certificati e gli imbarchi con i relativi file. Tocca un certificato per cambiare la scadenza o allegare/scansionare il file; tocca un file per aprirlo o inviarlo.</p><div class="btns"><button class="btn" data-act="newCert">+ Nuovo certificato</button></div><div class="h2">Certificati (${D.certs.length})</div>`;
+ let h=`<p class="mu" style="margin-top:0">Tutti i certificati e gli imbarchi con i relativi file. Tocca un certificato per cambiare la scadenza o allegare/scansionare il file; tocca un file per aprirlo o inviarlo.</p><div class="btns"><button class="btn" data-act="newCert">+ Nuovo certificato</button></div><input id="q" data-q="1" type="search" placeholder="Cerca certificato, nave o file…" style="margin:8px 0"><div class="h2">Certificati (${D.certs.length})</div>`;
  const cats=[...new Set(D.certs.map(c=>c.cat))];
- for(const cat of cats){h+=`<div class="mu" style="margin:10px 0 4px"><b>${esc(cat)}</b></div>`;
-  for(const c of D.certs.filter(x=>x.cat===cat)){const st=status(c);h+=`<div class="card" style="margin-bottom:8px"><div data-act="editCert" data-id="${c.id}"><div class="row"><span class="grow nm">${esc(c.nome)}</span><span class="chip c-${st.k}">${esc(st.t)}</span></div><div class="mu">${c.scad?"Scade il "+fmt(c.scad):"Senza scadenza"}${c.note?" · "+esc(c.note):""} · <b style="color:var(--ac)">Modifica / scansiona ›</b></div></div>${c.files.length?c.files.map((f,i)=>row("c",c.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}}
- h+=`<div class="h2">Imbarchi (${D.sea.length})</div>`;
- for(const p of [...D.sea].sort((a,b)=>(b.on||"")<(a.on||"")?-1:1)){const fl=p.files||[];h+=`<div class="card" style="margin-bottom:8px"><div data-act="editSea" data-id="${p.id}"><div class="nm">${esc(p.nave||"—")}</div><div class="mu">${esc(p.pos||"")} · ${fmt(p.on)} → ${fmt(p.off)} · <b style="color:var(--ac)">Modifica ›</b></div></div>${fl.length?fl.map((f,i)=>row("s",p.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}
- return h}
+ for(const cat of cats){h+=`<div class="grp"><div class="mu" style="margin:10px 0 4px"><b>${esc(cat)}</b></div>`;
+  for(const c of D.certs.filter(x=>x.cat===cat)){const st=status(c);h+=`<div class="card dc" style="margin-bottom:8px"><div data-act="editCert" data-id="${c.id}"><div class="row"><span class="grow nm">${esc(c.nome)}</span><span class="chip c-${st.k}">${esc(st.t)}</span></div><div class="mu">${c.scad?"Scade il "+fmt(c.scad):"Senza scadenza"}${c.note?" · "+esc(c.note):""} · <b style="color:var(--ac)">Modifica / scansiona ›</b></div></div>${c.files.length?c.files.map((f,i)=>row("c",c.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}h+=`</div>`}
+ h+=`<div class="grp"><div class="h2">Imbarchi (${D.sea.length})</div>`;
+ for(const p of [...D.sea].sort((a,b)=>(b.on||"")<(a.on||"")?-1:1)){const fl=p.files||[];h+=`<div class="card dc" style="margin-bottom:8px"><div data-act="editSea" data-id="${p.id}"><div class="nm">${esc(p.nave||"—")}</div><div class="mu">${esc(p.pos||"")} · ${fmt(p.on)} → ${fmt(p.off)} · <b style="color:var(--ac)">Modifica ›</b></div></div>${fl.length?fl.map((f,i)=>row("s",p.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}
+ h+=`</div>`;return h}
 async function openStored(f){const b=await fGet(f.id);if(!b){toast("File non trovato");return}
  const file=new File([b],f.name,{type:f.type});
  if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const u=URL.createObjectURL(b);const w=window.open(u,"_blank");if(!w)dl(b,f.name)}}
+async function purgeTrash(){const lim=Date.now()-30*864e5,old=D.trash.filter(t=>t.at<lim);if(!old.length)return;for(const t of old)for(const f of t.it.files||[])await fDel(f.id);D.trash=D.trash.filter(t=>t.at>=lim);await kvSet("data",D)}
+function trashHtml(){if(!(D.trash||[]).length)return"";return`<div class="h2">Cestino (${D.trash.length})</div><div class="card"><p class="mu" style="margin-top:0">Gli elementi eliminati restano qui 30 giorni, poi spariscono per sempre.</p>${D.trash.map((t,i)=>`<div class="row" style="padding:6px 0"><span class="grow">${esc(t.k==="c"?t.it.nome:"Imbarco "+(t.it.nave||""))}<div class="mu">eliminato il ${new Date(t.at).toLocaleDateString("it-IT")}</div></span><button class="btn sec" style="width:auto;padding:8px 12px" data-act="trRest" data-i="${i}">Ripristina</button><button class="btn dg" style="width:auto;padding:8px 12px;margin-left:6px" data-act="trDel" data-i="${i}">×</button></div>`).join("")}</div>`}
 function backupBanner(){
  if(!D.certs.length&&!D.sea.length)return"";
  const d=LB?Math.floor((Date.now()-LB)/864e5):null;
- if(d!==null&&d<30)return"";
- return`<div class="banner"><b>Backup:</b> ${d===null?"non ne hai ancora fatto uno.":"l'ultimo risale a "+d+" giorni fa."} Vai su <b>Dati</b> e salvalo su iCloud Drive.</div>`;
+ if(d!==null&&d<30&&CH===0)return"";
+ const why=d===null?"non ne hai ancora fatto uno.":CH>0?CH+(CH===1?" modifica non è":" modifiche non sono")+" ancora nel backup.":"l'ultimo risale a "+d+" giorni fa.";
+ return`<div class="banner"><b>Backup:</b> ${why} Vai su <b>Dati</b> e salvalo su iCloud Drive.</div>`;
 }
 function certRow(c){const s=status(c);return`<div class="item" data-act="editCert" data-id="${c.id}"><div class="grow"><div class="nm">${esc(c.nome)}</div><div class="mu">${esc(c.cat)}${c.scad?" · "+fmt(c.scad):""}${c.files.length?" · 📎 "+c.files.length:""}</div></div><span class="chip c-${s.k}">${esc(s.t)}</span></div>`}
 function vSea(){
@@ -213,6 +217,7 @@ function buildBody(){
 function vSet(){
  return`<div class="h2">Scadenze nel Calendario</div><div class="card"><p class="mu" style="margin-top:0">Genera un file .ics con tutte le scadenze e promemoria a 90 e 30 giorni prima. Aprilo su iPhone e scegli «Aggiungi tutti».</p><button class="btn" data-act="ics">Esporta nel Calendario</button></div>
  <div class="h2">Backup e ripristino</div><div class="card"><p class="mu" style="margin-top:0">I dati restano solo su questo iPhone. Il backup comprende dati e tutti i PDF allegati. Ultimo backup: <b style="color:var(--tx)">${LB?new Date(LB).toLocaleDateString("it-IT"):"mai"}</b></p><div class="btns"><button class="btn" data-act="export">Salva backup su iCloud Drive</button><button class="btn sec" data-act="import">Ripristina da backup (.json)</button></div><p class="mu" style="margin-bottom:0">Nel menu che si apre scegli <b>Salva su File → iCloud Drive → CertMare → Backup</b>.</p></div>
+ ${trashHtml()}
  <div class="h2">Info</div><div class="card mu">${D.certs.length} certificati · ${D.sea.length} periodi di imbarco · ${D.certs.reduce((n,c)=>n+c.files.length,0)+D.sea.reduce((n,p)=>n+(p.files||[]).length,0)} file allegati<br>Archiviazione: ${db?"locale sul dispositivo":"temporanea (solo questa sessione)"}</div>`;
 }
 
@@ -290,6 +295,9 @@ document.addEventListener("click",async e=>{
  else if(a==="scCancel"){S.pages.length&&!el.dataset.hard?showPages():scanBack()}
  else if(a==="scFilter"){S.filter=el.dataset.f;document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b===el))}
  else if(a==="attach"){grabAny();KIND=el.dataset.kind||null;$("#pick").click()}
+else if(a==="trRest"){const t=D.trash[i];if(!t)return;(t.k==="c"?D.certs:D.sea).push(t.it);D.trash.splice(i,1);await save();render();toast("Ripristinato")}
+ else if(a==="trDel"){const t=D.trash[i];if(!t)return;if(!confirm("Eliminare per sempre questo elemento?"))return;if(!confirm("SEI SICURO? Non potrai più recuperarlo."))return;for(const f of t.it.files||[])await fDel(f.id);D.trash.splice(i,1);await save();render()}
+ else if(a==="scRotP"){const p=S.pages[i];if(!p)return;const bm=await createImageBitmap(p.blob),c=document.createElement("canvas");c.width=bm.height;c.height=bm.width;const g=c.getContext("2d");g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(bm,0,0);if(p.url)URL.revokeObjectURL(p.url);S.pages[i]={blob:await toBlob(c,.85),w:c.width,h:c.height,url:null};showPages()}
  else if(a==="newCert"){$("#fab").click()}
  else if(a==="openDoc"){const it=el.dataset.k==="c"?D.certs.find(x=>x.id===id):D.sea.find(x=>x.id===id);if(it&&it.files[i])await openStored(it.files[i])}
  else if(a==="openFile"){e.preventDefault();const f=target().files[i],b=await fGet(f.id);if(!b){toast("File non trovato");return}
@@ -298,13 +306,13 @@ document.addEventListener("click",async e=>{
  else if(a==="rmFile"){grabAny();const f=target().files.splice(i,1)[0];edit.removed=(edit.removed||[]).concat(f.id);if(edit.type==="sea")showSeaForm();else $("#files").innerHTML=filesHtml(edit.c)}
  else if(a==="saveCert"){grab();const c=edit.c;if(!c.nome.trim()){toast("Serve un nome");return}
    (edit.removed||[]).forEach(fDel);{let k=0;const sc=c.files.filter(f=>/^Scansione/.test(f.name));sc.forEach(f=>{k++;f.name=c.nome.trim().replace(/[\\/:*?"<>|]/g,"_")+(sc.length>1?" "+k:"")+".pdf"})}if(edit.isNew)D.certs.push(c);else D.certs[D.certs.findIndex(x=>x.id===c.id)]=c;await save();closeSheet();render()}
- else if(a==="delCert"){if(!confirm("Eliminare questo certificato e i suoi file?"))return;if(!confirm("SEI SICURO? Elimino \""+(edit.c.nome||"certificato")+"\" e i suoi file. Non si può annullare."))return;const c=edit.c;
-   for(const f of D.certs.find(x=>x.id===c.id).files)await fDel(f.id);D.certs=D.certs.filter(x=>x.id!==c.id);await save();closeSheet();render()}
+ else if(a==="delCert"){if(!confirm("Eliminare questo certificato e i suoi file?"))return;if(!confirm("SEI SICURO? Sposto \""+(edit.c.nome||"certificato")+"\" nel cestino. Potrai ripristinarlo per 30 giorni."))return;const c=edit.c;
+   D.trash.push({k:"c",it:D.certs.find(x=>x.id===c.id),at:Date.now()});D.certs=D.certs.filter(x=>x.id!==c.id);await save();closeSheet();render();toast("Spostato nel cestino (30 giorni)")}
  else if(a==="saveSea"){const p=edit.p;p.nave=$("#f_nave").value.trim();p.pos=$("#f_pos").value.trim();p.on=$("#f_on").value;p.off=$("#f_off").value;p.stato=$("#f_st").value;
    if(!p.nave||!p.on){toast("Servono nave e sign on");return}
    if(p.off&&p.off<p.on){toast("Sign off prima del sign on");return}
    (edit.removed||[]).forEach(fDel);if(edit.isNew)D.sea.push(p);else D.sea[D.sea.findIndex(x=>x.id===p.id)]=p;await save();closeSheet();render()}
- else if(a==="delSea"){if(!confirm("Eliminare questo imbarco?"))return;if(!confirm("SEI SICURO? Elimino l'imbarco \""+(edit.p.nave||"")+"\" e i suoi file. Non si può annullare."))return;for(const f of (D.sea.find(x=>x.id===edit.p.id).files||[]))await fDel(f.id);D.sea=D.sea.filter(x=>x.id!==edit.p.id);await save();closeSheet();render()}
+ else if(a==="delSea"){if(!confirm("Eliminare questo imbarco?"))return;if(!confirm("SEI SICURO? Sposto l'imbarco \""+(edit.p.nave||"")+"\" nel cestino. Potrai ripristinarlo per 30 giorni."))return;D.trash.push({k:"s",it:D.sea.find(x=>x.id===edit.p.id),at:Date.now()});D.sea=D.sea.filter(x=>x.id!==edit.p.id);await save();closeSheet();render();toast("Spostato nel cestino (30 giorni)")}
  else if(a==="selCerts"){const all=D.certs.every(c=>sel.certs.has(c.id));sel.certs=new Set(all?[]:D.certs.map(c=>c.id));render()}
  else if(a==="selSea"){const l=D.sea.filter(p=>p.on),all=l.every(p=>sel.sea.has(p.id));sel.sea=new Set(all?[]:l.map(p=>p.id));render()}
  else if(a==="copy"){try{await navigator.clipboard.writeText($("#body").value);toast("Messaggio copiato")}catch(x){$("#body").select();toast("Seleziona e copia")}}
@@ -319,9 +327,11 @@ document.addEventListener("click",async e=>{
  else if(a==="export"){
    const out=structuredClone(D);for(const c of out.certs)for(const f of c.files){const b=await fGet(f.id);f.data=b?await b64(b):null}
    for(const p of out.sea)for(const f of p.files||[]){const b=await fGet(f.id);f.data=b?await b64(b):null}
-   if(await dl(new Blob([JSON.stringify(out)],{type:"application/json"}),"CertMare-backup-con-allegati.json")){LB=Date.now();await kvSet("lastBackup",LB);toast("Backup salvato");render()}}
+   for(const t of out.trash||[])for(const f of t.it.files||[]){const b=await fGet(f.id);f.data=b?await b64(b):null}
+   if(await dl(new Blob([JSON.stringify(out)],{type:"application/json"}),"CertMare-backup-con-allegati.json")){LB=Date.now();CH=0;await kvSet("lastBackup",LB);await kvSet("changes",0);toast("Backup salvato");render()}}
  else if(a==="import"){$("#imp").click()}
 });
+document.addEventListener("input",e=>{if(!e.target.dataset.q)return;const q=e.target.value.trim().toLowerCase();document.querySelectorAll(".dc").forEach(c=>{c.style.display=!q||c.textContent.toLowerCase().includes(q)?"":"none"});document.querySelectorAll(".grp").forEach(g=>{g.style.display=[...g.querySelectorAll(".dc")].some(c=>c.style.display!=="none")?"":"none"})});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.sel){const s=sel[t.dataset.sel];t.checked?s.add(t.dataset.id):s.delete(t.dataset.id);const b=$("#body");if(b){b.value=buildBody();const n=nFiles();const sb=document.querySelector('[data-act="share"]');if(sb)sb.textContent="Invia con allegati ("+n+" file)"}}});
 let KIND=null;
 const target=()=>edit.type==="sea"?edit.p:edit.c;
@@ -340,7 +350,8 @@ $("#imp").addEventListener("change",async e=>{
   if(!confirm("Importare "+j.certs.length+" certificati e "+j.sea.length+" imbarchi? Sostituisce i dati attuali."))return;
   for(const c of j.certs){c.files=c.files||[];for(const fl of c.files){if(fl.data){const b=await (await fetch(fl.data)).blob();await fPut(fl.id,b);delete fl.data}}}
   for(const p of j.sea){p.files=p.files||[];for(const fl of p.files){if(fl.data){const b=await (await fetch(fl.data)).blob();await fPut(fl.id,b);delete fl.data}}}
-  D={version:1,certs:j.certs,sea:j.sea};await save();render();toast("Dati importati")}catch(x){toast("File non valido")}
+  j.trash=Array.isArray(j.trash)?j.trash:[];for(const t of j.trash){t.it.files=t.it.files||[];for(const fl of t.it.files){if(fl.data){const b=await (await fetch(fl.data)).blob();await fPut(fl.id,b);delete fl.data}}}
+  D={version:1,certs:j.certs,sea:j.sea,trash:j.trash};await save();CH=0;await kvSet("changes",0);render();toast("Dati importati")}catch(x){toast("File non valido")}
  e.target.value="";
 });
 
@@ -420,7 +431,7 @@ async function usePage(){
 }
 function showPages(){
  S.pages.forEach(p=>{if(!p.url)p.url=URL.createObjectURL(p.blob)});
- openSheet(`<h2 style="margin:0 0 6px">Scansione · ${S.pages.length} pag.</h2><div class="thumbs">${S.pages.map((p,i)=>`<div><b>${i+1}</b><img src="${p.url}" alt="Pagina ${i+1}"><button data-act="scDel" data-i="${i}">×</button></div>`).join("")}</div>
+ openSheet(`<h2 style="margin:0 0 6px">Scansione · ${S.pages.length} pag.</h2><div class="thumbs">${S.pages.map((p,i)=>`<div><b>${i+1}</b><img src="${p.url}" alt="Pagina ${i+1}"><button data-act="scRotP" data-i="${i}" style="right:30px">↻</button><button data-act="scDel" data-i="${i}">×</button></div>`).join("")}</div>
  <div class="btns"><button class="btn" data-act="scPdf">Crea PDF (${S.pages.length} ${S.pages.length>1?"pagine":"pagina"})</button><button class="btn sec" data-act="scAdd">📷 Aggiungi un'altra pagina</button><button class="btn dg" data-act="scCancel" data-hard="1">Scarta scansione</button></div>`);
 }
 function buildPdf(pages){
@@ -450,7 +461,7 @@ async function makePdf(){
 /* ---------- avvio ---------- */
 (async()=>{
  await openDB();
- LB=(await kvGet("lastBackup"))||0;const saved=await kvGet("data");if(saved&&saved.certs)D=saved;D.sea.forEach(p=>{p.files=p.files||[]});
+ LB=(await kvGet("lastBackup"))||0;CH=(await kvGet("changes"))||0;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}const saved=await kvGet("data");if(saved&&saved.certs)D=saved;D.sea.forEach(p=>{p.files=p.files||[]});D.trash=D.trash||[];await purgeTrash();
  render();
  if(!D.certs.length&&!D.sea.length){tab="set";render();toast("Importa il file certmare-dati.json per iniziare")}
  try{if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}

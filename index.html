@@ -83,6 +83,7 @@ textarea{min-height:150px;resize:vertical}
 <nav id="nav">
  <button data-t="cert"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Scadenze</button>
  <button data-t="sea"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7h8M5 15c0 3 3 6 7 6s7-3 7-6M3 15h4M17 15h4"/></svg>Imbarchi</button>
+ <button data-t="doc"><svg viewBox="0 0 24 24"><path d="M4 5h6l2 2h8v12H4z"/></svg>Documenti</button>
  <button data-t="send"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Invia</button>
  <button data-t="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Dati</button>
 </nav>
@@ -149,7 +150,7 @@ function render(){
  const sc=D.certs.filter(c=>{const s=status(c);return s.k==="er"||s.k==="wa"}).length;
  $("#sub").textContent=sc?sc+" da controllare":"";
  try{navigator.setAppBadge&&(sc?navigator.setAppBadge(sc):navigator.clearAppBadge())}catch(e){}
- $("#app").innerHTML=({cert:vCert,sea:vSea,send:vSend,set:vSet})[tab]();
+ $("#app").innerHTML=({cert:vCert,sea:vSea,doc:vDoc,send:vSend,set:vSet})[tab]();
  window.scrollTo(0,0);
 }
 function vCert(){
@@ -163,6 +164,18 @@ function vCert(){
  h+=`<div class="h2">Senza scadenza / aggiuntivi (${undated.length})</div>`+undated.map(certRow).join("");
  return h||`<p class="mu">Nessun certificato. Tocca + per aggiungerne uno.</p>`;
 }
+function vDoc(){
+ const row=(k,id,f,i)=>`<div class="item" data-act="openDoc" data-k="${k}" data-id="${id}" data-i="${i}"><div class="grow"><div class="nm" style="font-size:14px">📄 ${esc(f.name)}</div>${f.kind?`<div class="mu">${esc(f.kind)}</div>`:""}</div></div>`;
+ let h=`<p class="mu" style="margin-top:0">Tutti i certificati e gli imbarchi con i relativi file. Tocca un file per aprirlo o inviarlo.</p><div class="h2">Certificati (${D.certs.length})</div>`;
+ const cats=[...new Set(D.certs.map(c=>c.cat))];
+ for(const cat of cats){h+=`<div class="mu" style="margin:10px 0 4px"><b>${esc(cat)}</b></div>`;
+  for(const c of D.certs.filter(x=>x.cat===cat)){const st=status(c);h+=`<div class="card" style="margin-bottom:8px"><div class="row"><span class="grow nm">${esc(c.nome)}</span><span class="chip c-${st.k}">${esc(st.t)}</span></div><div class="mu">${c.scad?"Scade il "+fmt(c.scad):"Senza scadenza"}${c.note?" · "+esc(c.note):""}</div>${c.files.length?c.files.map((f,i)=>row("c",c.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}}
+ h+=`<div class="h2">Imbarchi (${D.sea.length})</div>`;
+ for(const p of [...D.sea].sort((a,b)=>(b.on||"")<(a.on||"")?-1:1)){const fl=p.files||[];h+=`<div class="card" style="margin-bottom:8px"><div class="nm">${esc(p.nave||"—")}</div><div class="mu">${esc(p.pos||"")} · ${fmt(p.on)} → ${fmt(p.off)}</div>${fl.length?fl.map((f,i)=>row("s",p.id,f,i)).join(""):`<div class="mu">Nessun file allegato</div>`}</div>`}
+ return h}
+async function openStored(f){const b=await fGet(f.id);if(!b){toast("File non trovato");return}
+ const file=new File([b],f.name,{type:f.type});
+ if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const u=URL.createObjectURL(b);const w=window.open(u,"_blank");if(!w)dl(b,f.name)}}
 function backupBanner(){
  if(!D.certs.length&&!D.sea.length)return"";
  const d=LB?Math.floor((Date.now()-LB)/864e5):null;
@@ -277,6 +290,7 @@ document.addEventListener("click",async e=>{
  else if(a==="scCancel"){S.pages.length&&!el.dataset.hard?showPages():scanBack()}
  else if(a==="scFilter"){S.filter=el.dataset.f;document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b===el))}
  else if(a==="attach"){grabAny();KIND=el.dataset.kind||null;$("#pick").click()}
+ else if(a==="openDoc"){const it=el.dataset.k==="c"?D.certs.find(x=>x.id===id):D.sea.find(x=>x.id===id);if(it&&it.files[i])await openStored(it.files[i])}
  else if(a==="openFile"){e.preventDefault();const f=target().files[i],b=await fGet(f.id);if(!b){toast("File non trovato");return}
    const file=new File([b],f.name,{type:f.type});
    if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const u=URL.createObjectURL(b);const w=window.open(u,"_blank");if(!w)dl(b,f.name)}}

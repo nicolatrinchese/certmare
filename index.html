@@ -130,7 +130,7 @@ function seaInfo(p){
  if(!p.on)return{k:"nn",days:0,t:"Date mancanti"};
  if(p.on>t)return{k:"pl",days:0,t:"Pianificato"};
  const end=(!p.off||p.off>t)?t:p.off;
- const days=Math.round((U(end)-U(p.on))/DAY)+1;
+ const days=Math.round((U(end)-U(p.on))/DAY);
  return{k:(!p.off||p.off>=t)?"wa":"ok",days,t:(!p.off||p.off>=t)?"A bordo":days+" gg"};
 }
 function seaTotals(list=D.sea){
